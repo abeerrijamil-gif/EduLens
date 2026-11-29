@@ -3,23 +3,9 @@
 .env.*
 !.env.example
 
-# Python
+# Python virtual environments
 .venv/
 venv/
 __pycache__/
-*.py[cod]
-
-# Node.js
-node_modules/
-frontend/node_modules/
-dist/
-frontend/dist/
-
-# Project backups
-backend_backup_working/
-
-# System files
+*.pyc
 .DS_Store
-
-# Editor files
-.vscode/

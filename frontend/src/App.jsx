@@ -3,6 +3,8 @@
 
 import { useRef, useState } from "react";
 import Scene3D from "./Scene3D";
+import TechnicalSketch from "../TechnicalSketch";
+import "../TechnicalSketch.css";
 import "./App.css";
 
 const API_URL = "http://127.0.0.1:8000/analyze";
@@ -186,6 +188,8 @@ function App() {
 
   // Store the 3D model data returned by the backend.
   const [scene3d, setScene3d] = useState(null);
+  const [selectedPart, setSelectedPart] = useState(null);
+  const [exploded, setExploded] = useState(false);
 
   const uploadRef = useRef(null);
   const cameraRef = useRef(null);
@@ -273,6 +277,8 @@ function App() {
     setImage(null);
     setMessages([]);
     setScene3d(null);
+    setSelectedPart(null);
+    setExploded(false);
     setError("");
     setQuestion("");
   }
@@ -304,6 +310,8 @@ function App() {
     setError("");
     setMessages([]);
     setScene3d(null);
+    setSelectedPart(null);
+    setExploded(false);
 
     const formData = new FormData();
 
@@ -329,6 +337,8 @@ function App() {
       ]);
 
       setScene3d(result.scene3d);
+      setSelectedPart(null);
+      setExploded(false);
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -357,6 +367,8 @@ function App() {
     setError("");
     setMessages([]);
     setScene3d(null);
+    setSelectedPart(null);
+    setExploded(false);
 
     analyzeFile(file);
 
@@ -418,13 +430,15 @@ function App() {
     setImage(null);
     setMessages([]);
     setScene3d(null);
+    setSelectedPart(null);
+    setExploded(false);
     setError("");
     setQuestion("");
   }
 
   const has3DModel =
-    Array.isArray(scene3d?.components) &&
-    scene3d.components.length > 0;
+    (Array.isArray(scene3d?.components) && scene3d.components.length > 0) ||
+    Boolean(scene3d?.external_model?.model_url);
 
   return (
     <div
@@ -710,7 +724,22 @@ function App() {
           </section>
 
           {has3DModel && (
-            <Scene3D sceneData={scene3d} />
+            <section className="edulens-model-exploration">
+              <TechnicalSketch
+                sceneData={scene3d}
+                exploded={exploded}
+                selectedPart={selectedPart}
+                onSelectPart={setSelectedPart}
+                language={language}
+              />
+              <Scene3D
+                sceneData={scene3d}
+                exploded={exploded}
+                onExplodedChange={setExploded}
+                selectedPart={selectedPart}
+                onSelectPart={setSelectedPart}
+              />
+            </section>
           )}
         </main>
       )}
