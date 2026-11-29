@@ -7,7 +7,7 @@ import TechnicalSketch from "../TechnicalSketch";
 import "../TechnicalSketch.css";
 import "./App.css";
 
-const API_URL = "http://127.0.0.1:8000/analyze";
+const API_URL = "https://edulens-api-gnys.onrender.com/analyze";
 
 function extractAnalysis(value) {
   if (!value || typeof value !== "string") return null;
