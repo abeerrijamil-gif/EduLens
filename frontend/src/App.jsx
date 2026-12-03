@@ -297,10 +297,17 @@ function App() {
       );
     }
 
-    return {
-      answer: getAnswer(data, language),
-      scene3d: data.scene3d || data.analysis?.scene3d || null
-    };
+    const returnedScene = data.scene3d || data.analysis?.scene3d || null;
+
+return {
+  answer: getAnswer(data, language),
+  scene3d: returnedScene
+    ? {
+        ...returnedScene,
+        technical_sketch: data.analysis?.technical_sketch || null,
+      }
+    : null,
+};
   }
 
   async function analyzeFile(file) {
@@ -437,8 +444,9 @@ function App() {
   }
 
   const has3DModel =
-    (Array.isArray(scene3d?.components) && scene3d.components.length > 0) ||
-    Boolean(scene3d?.external_model?.model_url);
+  (Array.isArray(scene3d?.components) && scene3d.components.length > 0) ||
+  Boolean(scene3d?.external_model?.model_url) ||
+  Boolean(scene3d?.technical_sketch);
 
   return (
     <div

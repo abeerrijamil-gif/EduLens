@@ -107,3 +107,20 @@
   .technical-sketch-canvas { height: 300px; }
   .technical-sketch-tag { font-size: 8px; }
 }
+.technical-sketch-image {
+  width: 100%;
+  min-height: 320px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.technical-sketch-image img {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+}

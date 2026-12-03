@@ -1,83 +1,204 @@
-import { useMemo } from "react";
+import { Suspense, useMemo } from "react";
+import { Canvas } from "@react-three/fiber";
+import { Html, Line, OrbitControls, useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import { clone as cloneSkeleton } from "three/examples/jsm/utils/SkeletonUtils.js";
+import "./TechnicalSketch.css";
 
-const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-const safePosition = (value, fallback = [0, 0, 0]) =>
-  Array.isArray(value) && value.length >= 3 && value.slice(0, 3).every((n) => Number.isFinite(Number(n)))
-    ? value.slice(0, 3).map(Number)
-    : fallback;
+const GENERIC_NAMES = /^(mesh|object|node|group|model|primitive|default|root)[_ .-]*\d*$/i;
 
-/** A lightweight SVG technical/exploded drawing generated from the same scene3d JSON as the 3D view. */
-export default function TechnicalSketch({ sceneData, exploded, selectedPart, onSelectPart, language = "en" }) {
-  const components = Array.isArray(sceneData?.components) ? sceneData.components : [];
-  const ar = language === "ar";
+function readableName(value) {
+  return String(value || "")
+    .replace(/[_-]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-  const layout = useMemo(() => {
-    if (!components.length) return [];
-    const positions = components.map((part) => safePosition(exploded ? part.exploded_position : part.position, safePosition(part.position)));
-    const xs = positions.map((p) => p[0] + p[2] * 0.28);
-    const ys = positions.map((p) => p[1] - p[2] * 0.18);
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const minY = Math.min(...ys), maxY = Math.max(...ys);
-    const spanX = Math.max(maxX - minX, 1.4), spanY = Math.max(maxY - minY, 1.4);
-    const scale = Math.min(520 / spanX, 270 / spanY);
-    return components.map((part, index) => {
-      const id = part.id || `${part.name || "part"}-${index}`;
-      const x = 360 + (xs[index] - (minX + maxX) / 2) * scale;
-      const y = 190 - (ys[index] - (minY + maxY) / 2) * scale;
-      const dims = part.geometry?.dimensions || [0.8, 0.8, 0.8];
-      const radius = clamp(Math.max(Number(dims[0]) || 0.8, Number(dims[1]) || 0.8) * scale * 0.23, 13, 39);
-      return { part, id, x, y, radius };
+function buildTechnicalMaterial(object) {
+  object.traverse((node) => {
+    if (!node.isMesh) return;
+    node.material = new THREE.MeshBasicMaterial({
+      color: "#247f83",
+      wireframe: true,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false
     });
-  }, [components, exploded]);
+    node.castShadow = false;
+    node.receiveShadow = false;
+  });
+}
 
-  if (!components.length) return null;
+function ExternalTechnicalDrawing({ url, selectedPart, onSelectPart }) {
+  const { scene } = useGLTF(url);
+
+  const { object, callouts, center } = useMemo(() => {
+    const clone = cloneSkeleton(scene);
+    clone.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    const midpoint = new THREE.Vector3();
+    bounds.getSize(size);
+    bounds.getCenter(midpoint);
+
+    const maxDimension = Math.max(size.x, size.y, size.z, 0.001);
+    const fitScale = 2.8 / maxDimension;
+
+    clone.position.sub(midpoint);
+    clone.scale.setScalar(fitScale);
+    clone.updateMatrixWorld(true);
+
+    const found = [];
+    clone.traverse((node) => {
+      if (!node.isMesh) return;
+      const label = readableName(node.name);
+      if (!label || GENERIC_NAMES.test(label)) return;
+
+      const box = new THREE.Box3().setFromObject(node);
+      if (box.isEmpty()) return;
+      const point = new THREE.Vector3();
+      box.getCenter(point);
+      found.push({ id: node.uuid, label, point: point.toArray() });
+    });
+
+    // Keep the callouts useful and avoid a wall of labels on dense models.
+    const unique = [];
+    const seen = new Set();
+    for (const item of found) {
+      const key = item.label.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(item);
+      if (unique.length === 6) break;
+    }
+
+    buildTechnicalMaterial(clone);
+    return {
+      object: clone,
+      callouts: unique,
+      center: [0, 0, 0],
+    };
+  }, [scene]);
 
   return (
-    <section className="edulens-visual-panel" aria-label={ar ? "الرسم الهندسي" : "Technical sketch"}>
-      <div className="edulens-visual-heading">
+    <group position={center}>
+      <primitive object={object} />
+      {callouts.map((item, index) => {
+        const direction = index % 2 === 0 ? 1 : -1;
+        const anchor = new THREE.Vector3(...item.point);
+        const labelPoint = [
+          anchor.x + direction * (0.55 + (index % 3) * 0.12),
+          anchor.y + (index % 2 === 0 ? 0.22 : -0.22),
+          anchor.z
+        ];
+        const active = false;
+        return (
+          <group key={item.id}>
+            <Line
+              points={[item.point, labelPoint]}
+              color={active ? "#d28b35" : "#168f89"}
+              lineWidth={1.4}
+            />
+            <mesh position={item.point}>
+              <sphereGeometry args={[0.025, 10, 10]} />
+              <meshBasicMaterial color={active ? "#d28b35" : "#168f89"} />
+            </mesh>
+            <Html position={labelPoint} center distanceFactor={7}>
+              <span
+                className={`technical-callout ${active ? "is-active" : ""}`}
+                title={item.label}
+              >
+                {item.label}
+              </span>
+            </Html>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+function TechnicalScene({ url, selectedPart, onSelectPart }) {
+  return (
+    <>
+      <color attach="background" args={["#fbfefe"]} />
+      <ambientLight intensity={1.2} />
+      <directionalLight position={[4, 6, 5]} intensity={0.7} />
+      <Suspense fallback={null}>
+        <ExternalTechnicalDrawing
+          url={url}
+          selectedPart={selectedPart}
+          onSelectPart={onSelectPart}
+        />
+      </Suspense>
+      <OrbitControls
+        makeDefault
+        enableDamping
+        dampingFactor={0.08}
+        enablePan={false}
+        minDistance={2.5}
+        maxDistance={9}
+      />
+    </>
+  );
+}
+
+export default function TechnicalSketch({
+  sceneData,
+  selectedPart,
+  onSelectPart,
+  language = "en"
+}) {
+  const url = sceneData?.external_model?.model_url;
+const technicalSketch = sceneData?.technical_sketch;
+  const isArabic = language === "ar";
+
+  return (
+    <section className="technical-sketch-card" dir={isArabic ? "rtl" : "ltr"}>
+      <header className="technical-sketch-header">
         <div>
-          <span className="edulens-visual-kicker">EDULENS / 2D</span>
-          <h3>{ar ? "الرسم الهندسي التوضيحي" : "Technical Sketch"}</h3>
-          <p>{ar ? "اختر أي جزء لعرض وظيفته وتحديده في المجسم ثلاثي الأبعاد." : "Select a component to highlight it in the 3D model."}</p>
+          <p className="technical-sketch-kicker">EDULENS · ENGINEERING VIEW</p>
+          <h3>{isArabic ? "الرسم التقني" : "Technical Sketch"}</h3>
+          <p className="technical-sketch-subtitle">
+            {isArabic
+              ? "رسم خطّي مستخرج من نفس المجسم ثلاثي الأبعاد"
+              : "Line drawing generated from the same 3D model"}
+          </p>
         </div>
-        <span className="edulens-view-state">{exploded ? (ar ? "منفصل" : "EXPLODED") : (ar ? "مجمّع" : "ASSEMBLED")}</span>
-      </div>
-      <div className="edulens-sketch-canvas">
-        <svg viewBox="0 0 720 380" role="img" aria-label={ar ? "رسم مكونات الجسم" : "Object component drawing"}>
-          <defs>
-            <pattern id="edulens-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#dcebed" strokeWidth="0.8" />
-            </pattern>
-            <marker id="edulens-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
-              <path d="M0,0 L6,3 L0,6" fill="none" stroke="#269f9a" strokeWidth="1" />
-            </marker>
-          </defs>
-          <rect width="720" height="380" fill="url(#edulens-grid)" />
-          <path d="M35 330 H685" stroke="#b8d2d5" strokeDasharray="4 6" />
-          {layout.map(({ part, id, x, y, radius }, index) => {
-            const active = selectedPart === id;
-            const assembled = safePosition(part.position);
-            const separated = safePosition(part.exploded_position, assembled);
-            const isSeparated = separated.some((v, i) => Math.abs(v - assembled[i]) > 0.02);
-            const label = part.name || `${ar ? "مكوّن" : "Component"} ${index + 1}`;
-            return (
-              <g key={id} className={`edulens-sketch-part ${active ? "is-selected" : ""}`} onClick={() => onSelectPart?.(id)} role="button" tabIndex="0" aria-label={label} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onSelectPart?.(id); }}>
-                {exploded && isSeparated && <path d={`M360 190 L${x} ${y}`} className="edulens-sketch-leader" markerEnd="url(#edulens-arrow)" />}
-                <circle cx={x} cy={y} r={radius + 5} className="edulens-sketch-halo" />
-                <circle cx={x} cy={y} r={radius} className="edulens-sketch-shape" />
-                <path d={`M${x - radius * .62} ${y} H${x + radius * .62} M${x} ${y - radius * .62} V${y + radius * .62}`} className="edulens-sketch-detail" />
-                <path d={`M${x} ${y - radius - 7} L${x} ${y - radius - 20}`} className="edulens-sketch-label-line" />
-                <text x={x} y={y - radius - 25} textAnchor="middle" className="edulens-sketch-label">{label.length > 22 ? `${label.slice(0, 20)}…` : label}</text>
-                <circle cx={x + radius * .72} cy={y - radius * .72} r="10" className="edulens-sketch-number" />
-                <text x={x + radius * .72} y={y - radius * .72 + 3.5} textAnchor="middle" className="edulens-sketch-number-text">{index + 1}</text>
-              </g>
-            );
-          })}
-          <text x="24" y="358" className="edulens-sketch-caption">{sceneData.model_name || "EDULENS OBJECT STUDY"}</text>
-          <text x="696" y="358" textAnchor="end" className="edulens-sketch-caption">{ar ? "رسم توضيحي مبسّط" : "SCHEMATIC / NOT TO SCALE"}</text>
-        </svg>
-      </div>
-      <div className="edulens-sketch-legend">{ar ? "اضغط على أي مكوّن لتحديده" : "Select a numbered component to explore it"}</div>
+        <span className="technical-sketch-tag">{isArabic ? "نفس المجسم" : "SAME MODEL"}</span>
+      </header>
+
+      {technicalSketch ? (
+  <div className="technical-sketch-image">
+    <img
+      src={technicalSketch}
+      alt={isArabic ? "رسم تقني توضيحي" : "AI technical illustration"}
+    />
+  </div>
+) : url ? (
+  <div className="technical-sketch-canvas">
+          <Canvas camera={{ position: [3.8, 2.8, 4.2], fov: 38 }} dpr={[1, 1.7]}>
+            <TechnicalScene
+              url={url}
+              selectedPart={selectedPart}
+              onSelectPart={onSelectPart}
+            />
+          </Canvas>
+        </div>
+      ) : (
+        <div className="technical-sketch-empty">
+          {isArabic
+            ? "لا يتوفر ملف مجسم خارجي لإنشاء الرسم التقني المطابق."
+            : "A matching external 3D model is not available for this sketch."}
+        </div>
+      )}
+      <footer className="technical-sketch-footer">
+        {isArabic
+          ? "اسحب لتدوير الرسم، واستخدم التكبير لفحص التفاصيل. تظهر التسميات فقط للأجزاء المسماة داخل ملف المجسم."
+          : "Drag to rotate and zoom to inspect. Labels appear only for parts named in the model file."}
+      </footer>
     </section>
   );
 }
