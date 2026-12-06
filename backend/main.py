@@ -24,6 +24,13 @@ MODEL = os.getenv("OPENROUTER_MODEL")
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 ASSETS_API_URL = "https://3dassets.dev/api/v1/assets"
 MAX_IMAGE_SIZE = 10 * 1024 * 1024
+CLOUDFLARE_ACCOUNT_ID = os.getenv("CLOUDFLARE_ACCOUNT_ID")
+CLOUDFLARE_API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN")
+FLUX_MODEL = "@cf/black-forest-labs/flux-1-schnell"
+CLOUDFLARE_AI_URL = (
+    f"https://api.cloudflare.com/client/v4/accounts/"
+    f"{CLOUDFLARE_ACCOUNT_ID}/ai/run/{FLUX_MODEL}"
+)
 
 app = FastAPI(title="EduLens API", version="4.0")
 
@@ -162,6 +169,64 @@ Additional rules:
 - If a reliable procedural model cannot be described, return empty components.
 """
 
+# =========================================================
+# AI Technical Sketch Generation
+# =========================================================
+
+async def generate_technical_sketch(image_prompt: str) -> Optional[str]:
+    if not CLOUDFLARE_ACCOUNT_ID or not CLOUDFLARE_API_TOKEN:
+        print("Cloudflare credentials are missing.")
+        return None
+
+    prompt = f"""
+    Create a clean engineering technical illustration of: {image_prompt}.
+
+    Requirements:
+    - White background.
+    - Professional turquoise and dark teal technical line art.
+    - Clear recognizable shape of the actual device.
+    - Orthographic three-quarter technical illustration.
+    - Show visible external components with thin callout lines.
+    - Clean composition, accurate proportions as far as possible.
+    - No decorative elements, no people, no watermark.
+    - Educational engineering textbook style.
+    """
+
+    headers = {
+        "Authorization": f"Bearer {CLOUDFLARE_API_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+    "prompt": prompt,
+    "steps": 4,
+}
+
+    try:
+        async with httpx.AsyncClient(timeout=120) as client:
+            response = await client.post(
+                CLOUDFLARE_AI_URL,
+                headers=headers,
+                json=payload,
+            )
+
+        if response.status_code != 200:
+            print("Cloudflare FLUX error:", response.status_code)
+            print(response.text[:1000])
+            return None
+
+        result = response.json()
+        image_data = result.get("result")
+
+        if not image_data:
+            print("FLUX returned no image.")
+            return None
+
+        return f"data:image/png;base64,{image_data}"
+
+    except Exception as error:
+        print("Technical sketch error:", str(error))
+        return None
 # =========================================================
 # JSON extraction
 # =========================================================
@@ -625,7 +690,23 @@ Return the required JSON only.
         # Add the external asset as an optional model.
         # Existing procedural components remain available as fallback.
         scene3d["external_model"] = external_model
-        analysis["scene3d"] = scene3d
+                # Generate an AI technical illustration of the recognized object.
+        components = scene3d.get("components") or []
+
+        component_names = ", ".join(
+            item.get("name", "")
+            for item in components
+            if isinstance(item, dict) and item.get("name")
+        )
+
+        sketch_prompt = (
+            f"Object: {recognition.get('name', '')}. "
+            f"Description: {recognition.get('description', '')}. "
+            f"Visible parts: {component_names or 'main external parts'}."
+        )
+
+        technical_sketch = await generate_technical_sketch(sketch_prompt)
+        analysis["technical_sketch"] = technical_sketch
 
         print(
             "3D MODEL SOURCE:",
