@@ -1,126 +1,279 @@
+/* EduLens Technical Sketch */
 .technical-sketch-card {
   width: 100%;
-  margin: 22px 0;
+  min-width: 0;
   overflow: hidden;
-  border: 1px solid #d9e9e9;
-  border-radius: 18px;
+  border: 1px solid #d8e9e9;
+  border-radius: 24px;
   background: #fbfefe;
-  box-shadow: 0 10px 28px rgba(22, 80, 87, 0.06);
+  color: #173f53;
+  box-shadow: 0 12px 34px rgba(23, 63, 83, 0.06);
 }
 
 .technical-sketch-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  background: #fff;
-  border-bottom: 1px solid #e5eeee;
+  gap: 18px;
+  padding: 26px 30px 22px;
+  border-bottom: 1px solid #e0eeee;
 }
 
 .technical-sketch-kicker {
-  margin: 0 0 5px;
+  margin: 0 0 8px;
   color: #168f89;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1.4px;
+  letter-spacing: 0.16em;
 }
 
 .technical-sketch-header h3 {
   margin: 0;
-  color: #173b50;
-  font-size: 19px;
-  font-weight: 750;
+  color: #173f53;
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.25;
+  font-weight: 800;
 }
 
 .technical-sketch-subtitle {
-  margin: 5px 0 0;
-  color: #718a91;
-  font-size: 12px;
+  margin: 9px 0 0;
+  color: #7895a2;
+  font-size: 15px;
+  line-height: 1.7;
 }
 
-.technical-sketch-tag {
+.technical-sketch-badge {
   flex: 0 0 auto;
-  padding: 7px 10px;
-  border: 1px solid #cce8e5;
+  padding: 11px 15px;
+  border: 1px solid #cce9e7;
   border-radius: 999px;
-  color: #168f89;
   background: #f0fbfa;
-  font-size: 9px;
+  color: #168f89;
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: .8px;
+  letter-spacing: 0.05em;
+}
+
+.technical-sketch-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(220px, 0.85fr);
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
 }
 
 .technical-sketch-canvas {
-  width: 100%;
-  height: 360px;
-  background-color: #fbfefe;
-  background-image: linear-gradient(rgba(36, 127, 131, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(36, 127, 131, .045) 1px, transparent 1px);
-  background-size: 22px 22px;
+  position: relative;
+  min-width: 0;
+  height: clamp(340px, 42vw, 520px);
+  overflow: hidden;
+  background: #fbfefe;
+  border-inline-end: 1px solid #e0eeee;
 }
 
 .technical-sketch-canvas canvas {
   display: block;
-  outline: none;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: pan-y;
 }
 
-.technical-callout {
-  max-width: 150px;
-  padding: 5px 8px;
-  border: 1px solid #c8e2df;
-  border-radius: 6px;
-  color: #24545c;
-  background: rgba(255, 255, 255, .96);
-  box-shadow: 0 2px 8px rgba(23, 59, 80, .1);
-  font: 600 10px/1.25 Inter, system-ui, sans-serif;
-  white-space: nowrap;
-  cursor: pointer;
+.technical-canvas-hint {
+  position: absolute;
+  inset-inline-start: 14px;
+  bottom: 12px;
+  max-width: calc(100% - 28px);
+  padding: 7px 11px;
+  border: 1px solid rgba(204, 233, 231, 0.9);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #7895a2;
+  font-size: 11px;
+  pointer-events: none;
 }
 
-.technical-callout.is-active {
-  border-color: #d28b35;
-  color: #8b5a1d;
-  background: #fff8ed;
+.technical-parts-legend {
+  min-width: 0;
+  padding: 22px 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fcfc 100%);
 }
 
-.technical-sketch-empty {
+.technical-parts-legend-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.technical-parts-legend-heading h4 {
+  margin: 0;
+  color: #173f53;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.technical-parts-legend-heading > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: #eaf7f6;
+  color: #168f89;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.technical-parts-grid {
   display: grid;
-  min-height: 220px;
-  place-items: center;
-  padding: 24px;
-  color: #718a91;
-  text-align: center;
+  gap: 9px;
+}
+
+.technical-part-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #e0eeee;
+  border-radius: 13px;
+  background: #fff;
+  color: #31596b;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.technical-part-item:hover {
+  border-color: #8ed4cf;
+  background: #f5fcfb;
+  transform: translateY(-1px);
+}
+
+.technical-part-item.active {
+  border-color: #d99a35;
+  background: #fff9ed;
+  color: #173f53;
+  box-shadow: 0 0 0 2px rgba(217, 154, 53, 0.12);
+}
+
+.technical-part-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 27px;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  background: #eaf7f6;
+  color: #168f89;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.technical-part-item.active .technical-part-number {
+  background: #d99a35;
+  color: #fff;
+}
+
+.technical-part-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 13px;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.technical-part-select {
+  flex: 0 0 auto;
+  color: #8aa3ad;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.technical-part-item.active .technical-part-select {
+  color: #b47b20;
+}
+
+.technical-parts-empty {
+  margin: 0;
+  color: #7895a2;
+  font-size: 13px;
+  line-height: 1.7;
 }
 
 .technical-sketch-footer {
-  padding: 11px 18px;
-  border-top: 1px solid #e5eeee;
-  color: #789099;
-  background: #fff;
-  font-size: 11px;
-  line-height: 1.6;
+  padding: 16px 24px;
+  border-top: 1px solid #e0eeee;
+  color: #7895a2;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
 }
 
-@media (max-width: 640px) {
-  .technical-sketch-header { padding: 15px; }
-  .technical-sketch-canvas { height: 300px; }
-  .technical-sketch-tag { font-size: 8px; }
-}
-.technical-sketch-image {
-  width: 100%;
-  min-height: 320px;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 12px;
+@media (max-width: 700px) {
+  .technical-sketch-card {
+    border-radius: 19px;
+  }
+
+  .technical-sketch-header {
+    padding: 20px 18px 17px;
+    align-items: flex-start;
+  }
+
+  .technical-sketch-header h3 {
+    font-size: 25px;
+  }
+
+  .technical-sketch-subtitle {
+    font-size: 13px;
+  }
+
+  .technical-sketch-badge {
+    display: none;
+  }
+
+  .technical-sketch-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .technical-sketch-canvas {
+    height: min(78vw, 390px);
+    min-height: 280px;
+    border-inline-end: 0;
+    border-bottom: 1px solid #e0eeee;
+  }
+
+  .technical-parts-legend {
+    padding: 18px 16px 20px;
+  }
+
+  .technical-parts-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .technical-part-item {
+    padding: 10px 11px;
+  }
+
+  .technical-sketch-footer {
+    padding: 13px 16px;
+    font-size: 12px;
+  }
 }
 
-.technical-sketch-image img {
-  display: block;
-  width: 100%;
-  max-height: 480px;
-  object-fit: contain;
+@media (min-width: 701px) and (max-width: 980px) {
+  .technical-sketch-content {
+    grid-template-columns: minmax(0, 1.2fr) minmax(210px, 0.8fr);
+  }
+
+  .technical-parts-legend {
+    padding: 18px 13px;
+  }
 }
